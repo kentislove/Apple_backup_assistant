@@ -1,4 +1,4 @@
-name: Build APPLE BACKUP ASSISTANT (Windows EXE & macOS DMG)
+name: Build APPLE BACKUP ASSISTANT (Windows EXE & macOS Dual-Arch DMG)
 
 on:
   workflow_dispatch:
@@ -6,22 +6,39 @@ on:
     branches: [ main, master ]
 
 jobs:
-  build-macos-dmg:
+  build-macos-apple-silicon:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Build macOS APP and DMG
+      - name: Build Apple Silicon DMG
         run: |
           chmod +x 打包_蘋果DMG映像檔.sh
           ./打包_蘋果DMG映像檔.sh
-      - name: Upload macOS DMG Artifact
+      - name: Upload Apple Silicon DMG
         uses: actions/upload-artifact@v4
         with:
-          name: APPLE_BACKUP_ASSISTANT_202612.v6_Mac_DMG
-          path: dist/APPLE_BACKUP_ASSISTANT_202612.v6_Mac.dmg
+          name: APPLE_BACKUP_ASSISTANT_202612.v6_Mac_AppleSilicon_DMG
+          path: dist/APPLE_BACKUP_ASSISTANT_202612.v6_Mac_AppleSilicon.dmg
+
+  build-macos-intel:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build Intel Mac DMG
+        run: |
+          chmod +x 打包_蘋果DMG映像檔.sh
+          ./打包_蘋果DMG映像檔.sh
+      - name: Upload Intel Mac DMG
+        uses: actions/upload-artifact@v4
+        with:
+          name: APPLE_BACKUP_ASSISTANT_202612.v6_Mac_Intel_DMG
+          path: dist/APPLE_BACKUP_ASSISTANT_202612.v6_Mac_Intel.dmg
 
   build-windows-exe:
     runs-on: windows-latest
