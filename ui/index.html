@@ -1,0 +1,1506 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>APPLE BACKUP ASSISTANT</title>
+  <link rel="icon" type="image/png" href="app_icon.png" />
+  <style>
+    :root {
+      --bg-canvas: #f5f5f7;
+      --bg-sidebar: #fbfbfd;
+      --bg-card: #ffffff;
+      --bg-subtle: #f5f5f7;
+      --bg-input: #f5f5f7;
+      --border-hairline: rgba(0, 0, 0, 0.075);
+      --border-card: rgba(0, 0, 0, 0.055);
+      --text-primary: #1d1d1f;
+      --text-secondary: #6e6e73;
+      --text-tertiary: #86868b;
+      --apple-blue: #0071e3;
+      --apple-blue-hover: #0077ed;
+      --apple-blue-soft: rgba(0, 113, 227, 0.10);
+      --apple-green: #34c759;
+      --apple-green-soft: rgba(52, 199, 89, 0.12);
+      --apple-amber: #ff9f0a;
+      --apple-amber-soft: rgba(255, 159, 10, 0.14);
+      --apple-red: #ff3b30;
+      --apple-red-hover: #e6342a;
+      --apple-red-soft: rgba(255, 59, 48, 0.11);
+      --shadow-card: 0 2px 14px rgba(0, 0, 0, 0.038), 0 1px 2px rgba(0, 0, 0, 0.02);
+      --shadow-modal: 0 24px 60px rgba(0, 0, 0, 0.18), 0 2px 8px rgba(0, 0, 0, 0.06);
+      --radius-card: 18px;
+      --radius-inner: 12px;
+      --radius-pill: 980px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+        "PingFang TC", "Microsoft JhengHei UI", "Noto Sans TC", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      font-family: var(--font-sans);
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-size: 14px;
+      line-height: 1.45;
+      letter-spacing: -0.01em;
+      user-select: none;
+    }
+
+    .app-shell {
+      display: flex;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* ================= 左側毛玻璃導覽列 ================= */
+    .sidebar {
+      width: 264px;
+      flex-shrink: 0;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border-hairline);
+      display: flex;
+      flex-direction: column;
+      padding: 22px 16px 18px;
+      gap: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 2px 6px;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      filter: drop-shadow(0 4px 10px rgba(0, 113, 227, 0.24));
+    }
+
+    .brand-icon img {
+      width: 44px;
+      height: 44px;
+      display: block;
+      border-radius: 10px;
+    }
+
+    .brand-text h1 {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+      line-height: 1.25;
+    }
+
+    .brand-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+      font-size: 11px;
+      color: var(--text-tertiary);
+    }
+
+    .ver-pill {
+      background: rgba(0, 0, 0, 0.055);
+      color: var(--text-secondary);
+      padding: 1px 7px;
+      border-radius: var(--radius-pill);
+      font-weight: 600;
+      font-size: 10.5px;
+    }
+
+    .nav-section-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-tertiary);
+      padding: 0 10px;
+      margin-bottom: 6px;
+      letter-spacing: 0.04em;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nav-item {
+      width: 100%;
+      border: none;
+      background: transparent;
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      cursor: pointer;
+      text-align: left;
+      color: var(--text-primary);
+      font-family: inherit;
+      transition: background 0.16s ease, color 0.16s ease, transform 0.1s ease;
+    }
+
+    .nav-item:hover {
+      background: rgba(0, 0, 0, 0.04);
+    }
+
+    .nav-item:active {
+      transform: scale(0.985);
+    }
+
+    .nav-item.active {
+      background: var(--apple-blue-soft);
+      color: var(--apple-blue);
+    }
+
+    .nav-item .nav-svg {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      color: var(--text-secondary);
+      transition: color 0.16s ease;
+    }
+
+    .nav-item.active .nav-svg {
+      color: var(--apple-blue);
+    }
+
+    .nav-item-text {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .nav-item-title {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 600;
+      line-height: 1.25;
+    }
+
+    .nav-item-sub {
+      display: block;
+      font-size: 11px;
+      color: var(--text-tertiary);
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .nav-item.active .nav-item-sub {
+      color: rgba(0, 113, 227, 0.78);
+    }
+
+    .nav-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: var(--radius-pill);
+      background: var(--apple-green-soft);
+      color: #1f8a3c;
+      display: none;
+    }
+
+    .nav-badge.show {
+      display: inline-block;
+    }
+
+    .sidebar-spacer {
+      flex: 1;
+    }
+
+    /* 左下角蘋果手機即時感應卡片 */
+    .phone-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .phone-header {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #c7c7cc;
+      flex-shrink: 0;
+      transition: background 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .status-dot.connected {
+      background: var(--apple-green);
+      box-shadow: 0 0 0 4px var(--apple-green-soft);
+    }
+
+    .status-dot.locked {
+      background: var(--apple-amber);
+      box-shadow: 0 0 0 4px var(--apple-amber-soft);
+    }
+
+    .phone-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .phone-channel {
+      font-size: 11px;
+      color: var(--text-tertiary);
+    }
+
+    .phone-hint {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+      background: var(--bg-subtle);
+      padding: 8px 10px;
+      border-radius: 10px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 4px;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .toggle-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    /* 蘋果風格滑動開關 */
+    .ios-switch {
+      position: relative;
+      display: inline-block;
+      width: 40px;
+      height: 23px;
+      cursor: pointer;
+    }
+
+    .ios-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .ios-slider {
+      position: absolute;
+      inset: 0;
+      background: #d1d1d6;
+      border-radius: 980px;
+      transition: background 0.2s ease;
+    }
+
+    .ios-slider::before {
+      content: "";
+      position: absolute;
+      width: 19px;
+      height: 19px;
+      left: 2px;
+      top: 2px;
+      background: #ffffff;
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+      transition: transform 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+
+    .ios-switch input:checked + .ios-slider {
+      background: var(--apple-green);
+    }
+
+    .ios-switch input:checked + .ios-slider::before {
+      transform: translateX(17px);
+    }
+
+    /* ================= 右側主內容畫布 ================= */
+    .main-area {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 24px 28px 20px;
+      gap: 16px;
+      overflow-y: auto;
+    }
+
+    /* 頂部主標題與膠囊按鈕列 */
+    .hero-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .hero-left {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .hero-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hero-title {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: var(--text-primary);
+      line-height: 1.15;
+    }
+
+    .safety-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #1f8a3c;
+      background: var(--apple-green-soft);
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+    }
+
+    .hero-sub {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* 蘋果風格按鈕家族 */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border: none;
+      border-radius: var(--radius-pill);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 10px 20px;
+      cursor: pointer;
+      transition: background 0.16s ease, box-shadow 0.16s ease, transform 0.1s ease, opacity 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.975);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--apple-blue);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(0, 113, 227, 0.25);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--apple-blue-hover);
+      box-shadow: 0 6px 16px rgba(0, 113, 227, 0.32);
+    }
+
+    .btn-danger {
+      background: var(--apple-red);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(255, 59, 48, 0.24);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: var(--apple-red-hover);
+    }
+
+    .btn-secondary {
+      background: #ffffff;
+      color: var(--text-primary);
+      border: 1px solid rgba(0, 0, 0, 0.1);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #f0f0f5;
+    }
+
+    .btn-soft {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      padding: 7px 14px;
+      font-size: 12.5px;
+      border: 1px solid rgba(0, 0, 0, 0.06);
+    }
+
+    .btn-soft:hover:not(:disabled) {
+      background: #e8e8ed;
+    }
+
+    .btn-link {
+      background: transparent;
+      color: var(--apple-blue);
+      padding: 4px 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .btn-link:hover:not(:disabled) {
+      text-decoration: underline;
+    }
+
+    /* 純白柔霧卡片 */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: var(--radius-card);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 12px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 設定表單列 */
+    .config-panel {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .config-panel.active {
+      display: flex;
+    }
+
+    .field-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .field-label {
+      width: 96px;
+      flex-shrink: 0;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .field-input, .field-select {
+      flex: 1;
+      min-width: 0;
+      background: var(--bg-input);
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }
+
+    .field-input:focus, .field-select:focus {
+      background: #ffffff;
+      border-color: var(--apple-blue);
+      box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.15);
+    }
+
+    .field-input[readonly] {
+      color: var(--text-secondary);
+      user-select: text;
+    }
+
+    .status-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--bg-subtle);
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .status-banner.ok {
+      background: var(--apple-green-soft);
+      color: #197432;
+    }
+
+    .status-banner.warn {
+      background: var(--apple-amber-soft);
+      color: #9c5b00;
+    }
+
+    .status-banner-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+    }
+
+    .breadcrumb-preview {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-tertiary);
+      flex-wrap: wrap;
+    }
+
+    .crumb {
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      padding: 2px 9px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 11.5px;
+    }
+
+    /* 進度與數據儀表板 */
+    .progress-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .progress-status-text {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .progress-pct {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--apple-blue);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: var(--radius-pill);
+      background: #e8e8ed;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: var(--radius-pill);
+      background: linear-gradient(90deg, #0071e3, #2997ff);
+      transition: width 0.28s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+    }
+
+    .kpi-tile {
+      background: var(--bg-subtle);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .kpi-label {
+      font-size: 11.5px;
+      color: var(--text-tertiary);
+      font-weight: 600;
+    }
+
+    .kpi-value {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    .kpi-tile.has-error {
+      background: var(--apple-red-soft);
+    }
+
+    .kpi-tile.has-error .kpi-value,
+    .kpi-tile.has-error .kpi-label {
+      color: var(--apple-red);
+    }
+
+    /* 即時紀錄卡片 */
+    .log-card {
+      flex: 1;
+      min-height: 165px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .log-list {
+      flex: 1;
+      background: var(--bg-subtle);
+      border-radius: 12px;
+      padding: 10px 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      user-select: text;
+    }
+
+    .log-entry {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--text-primary);
+    }
+
+    .log-time {
+      flex-shrink: 0;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-tertiary);
+      background: rgba(0, 0, 0, 0.045);
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-variant-numeric: tabular-nums;
+      margin-top: 1px;
+    }
+
+    .log-entry.warn {
+      color: #b25a00;
+    }
+
+    /* 頂部懸浮提示氣泡（取代醜彈窗） */
+    .toast-wrap {
+      position: fixed;
+      top: 18px;
+      right: 22px;
+      z-index: 900;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: rgba(29, 29, 31, 0.92);
+      backdrop-filter: blur(12px);
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: var(--radius-pill);
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+      animation: toastIn 0.22s ease;
+    }
+
+    .toast.error {
+      background: rgba(220, 45, 36, 0.94);
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(-8px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* 蘋果質感完成摘要彈窗 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.28);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 950;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 440px;
+      max-width: 90vw;
+      background: #ffffff;
+      border-radius: 22px;
+      padding: 26px 26px 22px;
+      box-shadow: var(--shadow-modal);
+      text-align: center;
+      animation: sheetIn 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    @keyframes sheetIn {
+      from { opacity: 0; transform: scale(0.94) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .modal-icon {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      margin: 0 auto 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--apple-green-soft);
+      color: var(--apple-green);
+    }
+
+    .modal-icon.error {
+      background: var(--apple-red-soft);
+      color: var(--apple-red);
+    }
+
+    .modal-title {
+      font-size: 19px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .modal-desc {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+      line-height: 1.5;
+      white-space: pre-line;
+    }
+
+    .modal-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+      text-align: left;
+    }
+
+    .modal-stat-item {
+      background: var(--bg-subtle);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .modal-stat-item strong {
+      display: block;
+      font-size: 16px;
+      color: var(--text-primary);
+      margin-top: 1px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    /* 美化捲軸 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(0, 0, 0, 0.14);
+      border-radius: 980px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(0, 0, 0, 0.24);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 左側導覽列 -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <img src="app_icon.png" alt="APPLE BACKUP ASSISTANT" />
+        </div>
+        <div class="brand-text">
+          <h1>APPLE BACKUP ASSISTANT</h1>
+          <div class="brand-meta">
+            <span class="ver-pill">202612.v6</span>
+            <span id="osLabel">載入中</span>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="nav-section-title">備份目的地</div>
+        <div class="nav-list">
+          <button class="nav-item active" data-mode="local" onclick="selectMode('local')">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="12" rx="2"></rect>
+              <line x1="2" y1="20" x2="22" y2="20"></line>
+            </svg>
+            <span class="nav-item-text">
+              <span class="nav-item-title">本機電腦</span>
+              <span class="nav-item-sub">存於電腦硬碟資料夾</span>
+            </span>
+          </button>
+
+          <button class="nav-item" data-mode="external_drive" onclick="selectMode('external_drive')">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="13" width="18" height="7" rx="2"></rect>
+              <path d="M5 13l2-7h10l2 7"></path>
+              <circle cx="17" cy="16.5" r="1"></circle>
+            </svg>
+            <span class="nav-item-text">
+              <span class="nav-item-title">外接硬碟</span>
+              <span class="nav-item-sub">行動硬碟與隨身碟專屬</span>
+            </span>
+            <span class="nav-badge" id="extCountBadge">0</span>
+          </button>
+
+          <button class="nav-item" data-mode="gdrive_api" onclick="selectMode('gdrive_api')">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path>
+              <polyline points="12 12 12 17"></polyline>
+              <polyline points="9.5 14.5 12 12 14.5 14.5"></polyline>
+            </svg>
+            <span class="nav-item-text">
+              <span class="nav-item-title">谷歌雲端直傳</span>
+              <span class="nav-item-sub">單檔直傳・最省空間</span>
+            </span>
+          </button>
+
+          <button class="nav-item" data-mode="gdrive_desktop" onclick="selectMode('gdrive_desktop')">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+              <path d="M12 11v5"></path>
+              <path d="M9.5 13.5L12 11l2.5 2.5"></path>
+            </svg>
+            <span class="nav-item-text">
+              <span class="nav-item-title">谷歌虛擬磁碟</span>
+              <span class="nav-item-sub">免鑰匙・官方電腦版</span>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <div class="sidebar-spacer"></div>
+
+      <!-- 左下角手機即時連線卡 -->
+      <div class="phone-card">
+        <div class="phone-header">
+          <div class="status-dot" id="phoneDot"></div>
+          <div style="min-width:0;flex:1;">
+            <div class="phone-title" id="phoneTitle">等待連接蘋果手機</div>
+            <div class="phone-channel" id="phoneChannel">雙引擎自動感應待命中</div>
+          </div>
+        </div>
+        <div class="phone-hint" id="phoneHint">
+          請插上傳輸線、解鎖手機螢幕，並於首次連線時點選「信任這台電腦」。
+        </div>
+        <div class="toggle-row">
+          <span class="toggle-label">插上自動開始備份</span>
+          <label class="ios-switch">
+            <input type="checkbox" id="autoStartToggle" checked onchange="toggleAutoStart(this.checked)" />
+            <span class="ios-slider"></span>
+          </label>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 右側主畫布 -->
+    <main class="main-area">
+      <!-- 頂部標題與主操作 -->
+      <header class="hero-bar">
+        <div class="hero-left">
+          <div class="hero-title-row">
+            <h2 class="hero-title" id="heroTitle">本機電腦備份</h2>
+            <span class="safety-pill">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                <polyline points="9 12 11 14 15 10"></polyline>
+              </svg>
+              唯讀安全・絕不刪檔
+            </span>
+          </div>
+          <p class="hero-sub" id="heroSub">自動讀取真實拍攝日期，整齊歸檔為雙層「年／月」資料夾並跳過重複檔</p>
+        </div>
+
+        <div class="hero-actions">
+          <button class="btn btn-secondary" id="btnOrganizeLocal" onclick="startLocalFolderBackup()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+            </svg>
+            整理舊照片夾
+          </button>
+
+          <button class="btn btn-primary" id="btnPrimaryAction" onclick="onPrimaryActionClick()">
+            <svg id="primaryBtnIcon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="6 4 20 12 6 20 6 4"></polygon>
+            </svg>
+            <span id="primaryBtnText">立即開始備份</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- 動態目的地設定卡 -->
+      <section class="card">
+        <!-- 面板 1：本機電腦 -->
+        <div class="config-panel active" id="panel-local">
+          <div class="field-row">
+            <span class="field-label">存放資料夾</span>
+            <input class="field-input" id="localPathInput" type="text" readonly />
+            <button class="btn btn-soft" onclick="chooseLocalFolder()">更換位置</button>
+            <button class="btn btn-soft" onclick="openTarget('local')">打開資料夾</button>
+          </div>
+          <div class="breadcrumb-preview">
+            <span>自動分類結構：</span>
+            <span class="crumb">備份位置</span><span>›</span>
+            <span class="crumb">2026年</span><span>›</span>
+            <span class="crumb">01月</span><span>›</span>
+            <span class="crumb">照片與影片</span>
+            <span style="margin-left:auto;">報表自動存於「備份明細報表」</span>
+          </div>
+        </div>
+
+        <!-- 面板 2：外接硬碟 -->
+        <div class="config-panel" id="panel-external_drive">
+          <div class="status-banner" id="extStatusBanner">
+            <span class="status-banner-left" id="extStatusText">正在偵測外接硬碟或隨身碟…</span>
+            <button class="btn btn-soft" onclick="refreshExternalDrives()">重新偵測</button>
+          </div>
+          <div class="field-row">
+            <span class="field-label">已連接磁碟</span>
+            <select class="field-select" id="extDriveSelect" onchange="onExternalDriveSelect(this.value)">
+              <option value="">尚未偵測到外接硬碟</option>
+            </select>
+            <button class="btn btn-soft" onclick="openTarget('external')">打開外接夾</button>
+          </div>
+          <div class="field-row">
+            <span class="field-label">外接存檔夾</span>
+            <input class="field-input" id="extPathInput" type="text" readonly placeholder="請插上外接硬碟或按右側手動選擇" />
+            <button class="btn btn-soft" onclick="chooseExternalFolder()">手動選擇</button>
+          </div>
+          <div class="breadcrumb-preview">
+            <span>不佔用電腦本機硬碟空間，防重紀錄與中文報表皆隨身存於外接硬碟，換電腦插一樣自動跳過舊檔。</span>
+          </div>
+        </div>
+
+        <!-- 面板 3：谷歌雲端直傳 -->
+        <div class="config-panel" id="panel-gdrive_api">
+          <div class="status-banner" id="gdriveStatusBanner">
+            <span class="status-banner-left" id="gdriveStatusText">正在檢查谷歌帳號登入狀態…</span>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <button class="btn btn-link" onclick="openTarget('credentials_guide')">鑰匙申請教學</button>
+              <button class="btn btn-soft" onclick="importGdriveCredentials()">匯入鑰匙檔</button>
+              <button class="btn btn-primary" style="padding:7px 14px;font-size:12.5px;" id="btnGoogleAuth" onclick="loginOrLogoutGoogle()">登入谷歌帳號</button>
+            </div>
+          </div>
+          <div class="field-row">
+            <span class="field-label">雲端夾名稱</span>
+            <input class="field-input" id="gdriveFolderInput" type="text" value="蘋果手機照片備份" onblur="saveGdriveFolderName(this.value)" />
+            <button class="btn btn-soft" onclick="openTarget('gdrive_web')">打開雲端夾</button>
+          </div>
+          <div class="breadcrumb-preview">
+            <span>單檔接力直傳：一次僅暫存一個檔案、傳完立刻清空暫存區，中文明細表直接上傳至谷歌雲端「備份明細報表」。</span>
+          </div>
+        </div>
+
+        <!-- 面板 4：谷歌虛擬磁碟 -->
+        <div class="config-panel" id="panel-gdrive_desktop">
+          <div class="status-banner" id="gdriveDesktopBanner">
+            <span class="status-banner-left" id="gdriveDesktopText">正在偵測谷歌雲端官方電腦版…</span>
+            <button class="btn btn-soft" onclick="refreshGdriveDesktop()">重新偵測</button>
+          </div>
+          <div class="field-row">
+            <span class="field-label">雲端虛擬夾</span>
+            <input class="field-input" id="gdriveDesktopInput" type="text" readonly placeholder="請開啟谷歌雲端官方電腦版或手動選擇資料夾" />
+            <button class="btn btn-soft" onclick="chooseGdriveDesktopFolder()">手動選擇</button>
+            <button class="btn btn-soft" onclick="openTarget('gdrive_desktop')">打開資料夾</button>
+          </div>
+          <div class="breadcrumb-preview">
+            <span>免申請任何開發者鑰匙！備份進官方雲端串流磁碟後，將由谷歌官方電腦版自動背景同步上雲端。</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 即時進度與統計儀表板 -->
+      <section class="card">
+        <div class="progress-top">
+          <span class="progress-status-text" id="progressLabel">待機就緒，插上蘋果手機即可開始安全備份</span>
+          <span class="progress-pct" id="progressPct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-tile">
+            <span class="kpi-label">已掃描媒體</span>
+            <span class="kpi-value" id="statScanned">0</span>
+          </div>
+          <div class="kpi-tile">
+            <span class="kpi-label">新增照片</span>
+            <span class="kpi-value" id="statPhotos">0</span>
+          </div>
+          <div class="kpi-tile">
+            <span class="kpi-label">新增影片</span>
+            <span class="kpi-value" id="statVideos">0</span>
+          </div>
+          <div class="kpi-tile">
+            <span class="kpi-label">重複跳過</span>
+            <span class="kpi-value" id="statSkipped">0</span>
+          </div>
+          <div class="kpi-tile" id="tileFailed">
+            <span class="kpi-label">處理失敗</span>
+            <span class="kpi-value" id="statFailed">0</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 即時活動紀錄 -->
+      <section class="card log-card">
+        <div class="card-header">
+          <span class="card-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="8" y1="6" x2="21" y2="6"></line>
+              <line x1="8" y1="12" x2="21" y2="12"></line>
+              <line x1="8" y1="18" x2="21" y2="18"></line>
+              <line x1="3" y1="6" x2="3.01" y2="6"></line>
+              <line x1="3" y1="12" x2="3.01" y2="12"></line>
+              <line x1="3" y1="18" x2="3.01" y2="18"></line>
+            </svg>
+            即時備份紀錄
+          </span>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-soft" id="btnLatestReport" disabled onclick="openTarget('latest_report')">打開最新中文明細表</button>
+            <button class="btn btn-soft" onclick="clearLogs()">清空畫面</button>
+          </div>
+        </div>
+        <div class="log-list" id="logList"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 懸浮提示氣泡 -->
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <!-- 完成／提醒質感彈窗 -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal-sheet">
+      <div class="modal-icon" id="modalIcon">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+      </div>
+      <h3 class="modal-title" id="modalTitle">備份完成</h3>
+      <p class="modal-desc" id="modalDesc"></p>
+      <div class="modal-stats" id="modalStats" style="display:none;"></div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="modalBtnReport" style="display:none;" onclick="openTarget('latest_report'); closeModal();">打開中文明細表</button>
+        <button class="btn btn-primary" onclick="closeModal()">我知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MODE_META = {
+      local: {
+        title: "本機電腦備份",
+        sub: "自動讀取真實拍攝日期，整齊歸檔為雙層「年／月」資料夾並自動跳過重複檔"
+      },
+      external_drive: {
+        title: "外接硬碟專屬備份",
+        sub: "直接存進外接硬碟或隨身碟，零佔用電腦本機硬碟，換電腦插一樣自動防重"
+      },
+      gdrive_api: {
+        title: "谷歌雲端直傳備份",
+        sub: "單檔接力直傳雲端並立即釋放電腦暫存，硬碟空間不足也能安心備份萬張照片"
+      },
+      gdrive_desktop: {
+        title: "谷歌虛擬磁碟備份",
+        sub: "免申請鑰匙檔，自動偵測谷歌雲端官方電腦版串流磁碟並由官方背景同步上雲"
+      }
+    };
+
+    let currentState = {
+      destination_mode: "local",
+      is_backing_up: false,
+      log_cursor: 0
+    };
+
+    function showToast(msg, isError = false) {
+      const wrap = document.getElementById("toastWrap");
+      const el = document.createElement("div");
+      el.className = "toast" + (isError ? " error" : "");
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transform = "translateY(-6px)";
+        el.style.transition = "all 0.2s ease";
+        setTimeout(() => el.remove(), 220);
+      }, 3200);
+    }
+
+    function openModal(data) {
+      const backdrop = document.getElementById("modalBackdrop");
+      const icon = document.getElementById("modalIcon");
+      const title = document.getElementById("modalTitle");
+      const desc = document.getElementById("modalDesc");
+      const statsEl = document.getElementById("modalStats");
+      const reportBtn = document.getElementById("modalBtnReport");
+
+      title.textContent = data.title || "通知";
+      desc.textContent = data.desc || "";
+
+      if (data.is_error) {
+        icon.className = "modal-icon error";
+        icon.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>';
+      } else {
+        icon.className = "modal-icon";
+        icon.innerHTML = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+      }
+
+      if (data.stats) {
+        statsEl.style.display = "grid";
+        statsEl.innerHTML =
+          `<div class="modal-stat-item">新增照片<strong>${data.stats.photos} 張</strong></div>` +
+          `<div class="modal-stat-item">新增影片<strong>${data.stats.videos} 部</strong></div>` +
+          `<div class="modal-stat-item">重複跳過<strong>${data.stats.skipped} 個</strong></div>` +
+          `<div class="modal-stat-item">失敗數量<strong>${data.stats.failed} 個</strong></div>`;
+      } else {
+        statsEl.style.display = "none";
+      }
+
+      reportBtn.style.display = data.has_report ? "inline-flex" : "none";
+      backdrop.classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("modalBackdrop").classList.remove("open");
+    }
+
+    function applyModeUI(modeKey) {
+      currentState.destination_mode = modeKey;
+      document.querySelectorAll(".nav-item").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.mode === modeKey);
+      });
+      document.querySelectorAll(".config-panel").forEach(p => {
+        p.classList.toggle("active", p.id === "panel-" + modeKey);
+      });
+      const meta = MODE_META[modeKey] || MODE_META.local;
+      document.getElementById("heroTitle").textContent = meta.title;
+      document.getElementById("heroSub").textContent = meta.sub;
+    }
+
+    function applyState(s) {
+      if (!s) return;
+      document.getElementById("osLabel").textContent = s.os_label || "";
+      applyModeUI(s.destination_mode || "local");
+
+      document.getElementById("autoStartToggle").checked = !!s.auto_start;
+      document.getElementById("localPathInput").value = s.backup_root || "";
+      document.getElementById("extPathInput").value = s.external_drive_path || "";
+      document.getElementById("gdriveDesktopInput").value = s.gdrive_desktop_path || "";
+
+      const gFolderInput = document.getElementById("gdriveFolderInput");
+      if (document.activeElement !== gFolderInput && s.gdrive_root_folder_name) {
+        gFolderInput.value = s.gdrive_root_folder_name;
+      }
+
+      // 手機感應狀態
+      const dot = document.getElementById("phoneDot");
+      dot.className = "status-dot" + (s.phone_state === "connected" ? " connected" : s.phone_state === "locked" ? " locked" : "");
+      document.getElementById("phoneTitle").textContent = s.phone_title || "等待連接蘋果手機";
+      document.getElementById("phoneChannel").textContent = s.phone_channel || "";
+      document.getElementById("phoneHint").textContent = s.phone_hint || "";
+
+      // 外接硬碟清單與角標
+      const extBadge = document.getElementById("extCountBadge");
+      const extDrives = s.external_drives || [];
+      if (extDrives.length > 0) {
+        extBadge.textContent = String(extDrives.length);
+        extBadge.classList.add("show");
+      } else {
+        extBadge.classList.remove("show");
+      }
+
+      const extSelect = document.getElementById("extDriveSelect");
+      const extSig = JSON.stringify(extDrives.map(d => d.drive_id + d.label));
+      if (extSelect.dataset.sig !== extSig) {
+        extSelect.dataset.sig = extSig;
+        extSelect.innerHTML = "";
+        if (extDrives.length === 0) {
+          const opt = document.createElement("option");
+          opt.value = "";
+          opt.textContent = "尚未偵測到外接硬碟或隨身碟";
+          extSelect.appendChild(opt);
+          extSelect.disabled = true;
+        } else {
+          extSelect.disabled = false;
+          extDrives.forEach(d => {
+            const opt = document.createElement("option");
+            opt.value = d.drive_id;
+            opt.textContent = d.label;
+            if (d.selected) opt.selected = true;
+            extSelect.appendChild(opt);
+          });
+        }
+      }
+      const extBanner = document.getElementById("extStatusBanner");
+      extBanner.className = "status-banner " + (s.external_status_ok ? "ok" : "warn");
+      document.getElementById("extStatusText").textContent = s.external_status_text || "";
+
+      // 谷歌雲端直傳狀態
+      const gBanner = document.getElementById("gdriveStatusBanner");
+      gBanner.className = "status-banner " + (s.gdrive_logged_in ? "ok" : (s.gdrive_has_creds ? "warn" : ""));
+      document.getElementById("gdriveStatusText").textContent = s.gdrive_status_text || "";
+      const gBtn = document.getElementById("btnGoogleAuth");
+      gBtn.disabled = !!s.gdrive_auth_busy;
+      if (s.gdrive_auth_busy) {
+        gBtn.textContent = "網頁授權中…";
+      } else if (s.gdrive_logged_in) {
+        gBtn.textContent = "登出帳號";
+        gBtn.className = "btn btn-soft";
+      } else {
+        gBtn.textContent = "登入谷歌帳號";
+        gBtn.className = "btn btn-primary";
+      }
+
+      // 谷歌官方虛擬磁碟狀態
+      const gdBanner = document.getElementById("gdriveDesktopBanner");
+      gdBanner.className = "status-banner " + (s.gdrive_desktop_detected ? "ok" : "warn");
+      document.getElementById("gdriveDesktopText").textContent = s.gdrive_desktop_status || "";
+
+      // 主操作按鈕與進度條
+      currentState.is_backing_up = !!s.is_backing_up;
+      const pBtn = document.getElementById("btnPrimaryAction");
+      const pIcon = document.getElementById("primaryBtnIcon");
+      const pTxt = document.getElementById("primaryBtnText");
+      document.getElementById("btnOrganizeLocal").disabled = currentState.is_backing_up;
+
+      if (currentState.is_backing_up) {
+        pBtn.className = "btn btn-danger";
+        pIcon.innerHTML = '<rect x="5" y="5" width="14" height="14" rx="2"></rect>';
+        pTxt.textContent = "安全停止";
+      } else {
+        pBtn.className = "btn btn-primary";
+        pIcon.innerHTML = '<polygon points="6 4 20 12 6 20 6 4"></polygon>';
+        pTxt.textContent = "立即開始備份";
+      }
+
+      document.getElementById("progressLabel").textContent = s.progress_label || "待機就緒";
+      const pct = Math.max(0, Math.min(100, Number(s.progress_pct || 0)));
+      document.getElementById("progressPct").textContent = pct + "%";
+      document.getElementById("progressFill").style.width = pct + "%";
+
+      document.getElementById("statScanned").textContent = s.stats.scanned;
+      document.getElementById("statPhotos").textContent = s.stats.photos;
+      document.getElementById("statVideos").textContent = s.stats.videos;
+      document.getElementById("statSkipped").textContent = s.stats.skipped;
+      document.getElementById("statFailed").textContent = s.stats.failed;
+      document.getElementById("tileFailed").classList.toggle("has-error", s.stats.failed > 0);
+
+      document.getElementById("btnLatestReport").disabled = !s.has_report;
+
+      // 增量追加最新紀錄
+      if (Array.isArray(s.new_logs) && s.new_logs.length > 0) {
+        const list = document.getElementById("logList");
+        s.new_logs.forEach(item => {
+          const row = document.createElement("div");
+          row.className = "log-entry" + (item.warn ? " warn" : "");
+          const t = document.createElement("span");
+          t.className = "log-time";
+          t.textContent = item.time;
+          const m = document.createElement("span");
+          m.textContent = item.msg;
+          row.appendChild(t);
+          row.appendChild(m);
+          list.appendChild(row);
+        });
+        list.scrollTop = list.scrollHeight;
+        currentState.log_cursor = s.log_cursor;
+      }
+
+      // 顯示來自後端的提醒氣泡或完成彈窗
+      if (Array.isArray(s.toasts)) {
+        s.toasts.forEach(t => showToast(t.msg, t.is_error));
+      }
+      if (s.modal) {
+        openModal(s.modal);
+      }
+    }
+
+    async function callApi(fnName, ...args) {
+      if (!window.pywebview || !window.pywebview.api) return null;
+      try {
+        return await window.pywebview.api[fnName](...args);
+      } catch (err) {
+        showToast("操作失敗：" + err, true);
+        return null;
+      }
+    }
+
+    async function selectMode(modeKey) {
+      const res = await callApi("set_destination_mode", modeKey);
+      if (res && res.error) {
+        showToast(res.error, true);
+        return;
+      }
+      if (res) applyState(res);
+    }
+
+    async function toggleAutoStart(checked) {
+      await callApi("set_auto_start", checked);
+      showToast(checked ? "已開啟「插上蘋果手機自動開始備份」" : "已關閉自動開始，改為手動點選備份");
+    }
+
+    async function chooseLocalFolder() {
+      const res = await callApi("choose_local_folder");
+      if (res) applyState(res);
+    }
+
+    async function refreshExternalDrives() {
+      const res = await callApi("refresh_external_drives");
+      if (res) applyState(res);
+    }
+
+    async function onExternalDriveSelect(driveId) {
+      if (!driveId) return;
+      const res = await callApi("select_external_drive", driveId);
+      if (res) applyState(res);
+    }
+
+    async function chooseExternalFolder() {
+      const res = await callApi("choose_external_folder");
+      if (res) applyState(res);
+    }
+
+    async function saveGdriveFolderName(val) {
+      await callApi("set_gdrive_folder_name", val);
+    }
+
+    async function importGdriveCredentials() {
+      const res = await callApi("import_gdrive_credentials");
+      if (res) applyState(res);
+    }
+
+    async function loginOrLogoutGoogle() {
+      const res = await callApi("login_or_logout_google");
+      if (res) applyState(res);
+    }
+
+    async function refreshGdriveDesktop() {
+      const res = await callApi("refresh_gdrive_desktop");
+      if (res) applyState(res);
+    }
+
+    async function chooseGdriveDesktopFolder() {
+      const res = await callApi("choose_gdrive_desktop_folder");
+      if (res) applyState(res);
+    }
+
+    async function openTarget(kind) {
+      const res = await callApi("open_target", kind);
+      if (res && res.error) showToast(res.error, true);
+    }
+
+    async function onPrimaryActionClick() {
+      if (currentState.is_backing_up) {
+        await callApi("cancel_backup");
+      } else {
+        const res = await callApi("start_iphone_backup");
+        if (res && res.error) {
+          openModal({ title: "無法開始備份", desc: res.error, is_error: true });
+        }
+      }
+    }
+
+    async function startLocalFolderBackup() {
+      const res = await callApi("start_local_folder_backup");
+      if (res && res.error) {
+        openModal({ title: "無法整理舊照片夾", desc: res.error, is_error: true });
+      }
+    }
+
+    async function clearLogs() {
+      await callApi("clear_logs");
+      document.getElementById("logList").innerHTML = "";
+      currentState.log_cursor = 0;
+    }
+
+    async function pollLoop() {
+      const s = await callApi("poll_state", currentState.log_cursor);
+      if (s) applyState(s);
+    }
+
+    window.addEventListener("pywebviewready", async () => {
+      const init = await callApi("poll_state", 0);
+      if (init) applyState(init);
+      setInterval(pollLoop, 450);
+    });
+  </script>
+</body>
+</html>

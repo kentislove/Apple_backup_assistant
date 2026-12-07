@@ -1,0 +1,22 @@
+# 編譯與封裝輸出（體積龐大，不上傳至雲端倉庫）
+dist/
+build/
+*.spec
+
+# 虛擬環境與暫存快取
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.pyo
+.DS_Store
+Thumbs.db
+
+# 個人機密憑證、使用者偏好與歷史防重資料庫（嚴禁上傳）
+google_credentials.json
+google_token.json
+user_config.json
+雲端防重紀錄/
+*.db
+*.sqlite
+*.sqlite3

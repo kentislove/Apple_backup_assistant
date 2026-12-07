@@ -1,0 +1,49 @@
+name: Build APPLE BACKUP ASSISTANT (Windows EXE & macOS DMG)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-macos-dmg:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build macOS APP and DMG
+        run: |
+          chmod +x 打包_蘋果DMG映像檔.sh
+          ./打包_蘋果DMG映像檔.sh
+      - name: Upload macOS DMG Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: APPLE_BACKUP_ASSISTANT_202612.v6_Mac_DMG
+          path: dist/APPLE_BACKUP_ASSISTANT_202612.v6_Mac.dmg
+
+  build-windows-exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+      - name: Build Windows EXE
+        shell: pwsh
+        run: |
+          $env:PYTHONUTF8 = "1"
+          python -m PyInstaller --noconfirm --onedir --windowed --name "APPLE BACKUP ASSISTANT" --icon "ui\app_icon.ico" --collect-all webview --collect-all pillow_heif --collect-all googleapiclient --collect-all google_auth_oauthlib --collect-all certifi --hidden-import win32com.client --hidden-import pythoncom --hidden-import pywintypes --hidden-import httplib2 --hidden-import google_auth_httplib2 --add-data "ui;ui" --add-data "谷歌雲端鑰匙申請圖解教學.md;." --add-data "使用說明書.md;." main.py
+          Copy-Item "使用說明書.md" "dist\APPLE BACKUP ASSISTANT\"
+          Copy-Item "谷歌雲端鑰匙申請圖解教學.md" "dist\APPLE BACKUP ASSISTANT\"
+          Compress-Archive -Path "dist\APPLE BACKUP ASSISTANT" -DestinationPath "dist\APPLE_BACKUP_ASSISTANT_202612.v6_Windows.zip" -Force
+      - name: Upload Windows ZIP Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: APPLE_BACKUP_ASSISTANT_202612.v6_Windows_EXE
+          path: dist/APPLE_BACKUP_ASSISTANT_202612.v6_Windows.zip
