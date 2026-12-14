@@ -8,7 +8,7 @@ export PYTHONIOENCODING="utf-8"
 cd "$(dirname "$0")"
 
 echo "================================================================"
-echo "  封裝 APPLE BACKUP ASSISTANT (202612.v6) 蘋果獨立應用程式"
+echo "  封裝 APPLE BACKUP ASSISTANT (202612.v7) 蘋果獨立應用程式"
 echo "================================================================"
 echo ""
 

@@ -20,8 +20,8 @@ jobs:
       - name: Upload Apple Silicon DMG
         uses: actions/upload-artifact@v4
         with:
-          name: APPLE_BACKUP_ASSISTANT_202612.v6_Mac_AppleSilicon_DMG
-          path: dist/APPLE_BACKUP_ASSISTANT_202612.v6_Mac_AppleSilicon.dmg
+          name: APPLE_BACKUP_ASSISTANT_202612.v7_Mac_AppleSilicon_DMG
+          path: dist/APPLE_BACKUP_ASSISTANT_202612.v7_Mac_AppleSilicon.dmg
 
   build-macos-intel:
     runs-on: macos-15-intel
@@ -37,8 +37,8 @@ jobs:
       - name: Upload Intel Mac DMG
         uses: actions/upload-artifact@v4
         with:
-          name: APPLE_BACKUP_ASSISTANT_202612.v6_Mac_Intel_DMG
-          path: dist/APPLE_BACKUP_ASSISTANT_202612.v6_Mac_Intel.dmg
+          name: APPLE_BACKUP_ASSISTANT_202612.v7_Mac_Intel_DMG
+          path: dist/APPLE_BACKUP_ASSISTANT_202612.v7_Mac_Intel.dmg
 
   build-windows-exe:
     runs-on: windows-latest
@@ -58,9 +58,9 @@ jobs:
           python -m PyInstaller --noconfirm --onedir --windowed --name "APPLE BACKUP ASSISTANT" --icon "ui\app_icon.ico" --collect-all webview --collect-all pillow_heif --collect-all googleapiclient --collect-all google_auth_oauthlib --collect-all certifi --hidden-import win32com.client --hidden-import pythoncom --hidden-import pywintypes --hidden-import httplib2 --hidden-import google_auth_httplib2 --add-data "ui;ui" --add-data "谷歌雲端鑰匙申請圖解教學.md;." --add-data "使用說明書.md;." main.py
           Copy-Item "使用說明書.md" "dist\APPLE BACKUP ASSISTANT\"
           Copy-Item "谷歌雲端鑰匙申請圖解教學.md" "dist\APPLE BACKUP ASSISTANT\"
-          Compress-Archive -Path "dist\APPLE BACKUP ASSISTANT" -DestinationPath "dist\APPLE_BACKUP_ASSISTANT_202612.v6_Windows.zip" -Force
+          Compress-Archive -Path "dist\APPLE BACKUP ASSISTANT" -DestinationPath "dist\APPLE_BACKUP_ASSISTANT_202612.v7_Windows.zip" -Force
       - name: Upload Windows ZIP Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: APPLE_BACKUP_ASSISTANT_202612.v6_Windows_EXE
-          path: dist/APPLE_BACKUP_ASSISTANT_202612.v6_Windows.zip
+          name: APPLE_BACKUP_ASSISTANT_202612.v7_Windows_EXE
+          path: dist/APPLE_BACKUP_ASSISTANT_202612.v7_Windows.zip

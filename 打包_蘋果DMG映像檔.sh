@@ -15,7 +15,7 @@ else
 fi
 
 echo "=================================================================="
-echo "  封裝 APPLE BACKUP ASSISTANT (202612.v6) 蘋果安裝映像檔 ($ARCH_TAG)"
+echo "  封裝 APPLE BACKUP ASSISTANT (202612.v7) 蘋果安裝映像檔 ($ARCH_TAG)"
 echo "=================================================================="
 echo ""
 
@@ -61,7 +61,7 @@ cp "使用說明書.md" "$DMG_STAGE/"
 cp "谷歌雲端鑰匙申請圖解教學.md" "$DMG_STAGE/"
 ln -s /Applications "$DMG_STAGE/Applications"
 
-DMG_OUT="dist/APPLE_BACKUP_ASSISTANT_202612.v6_Mac_${ARCH_TAG}.dmg"
+DMG_OUT="dist/APPLE_BACKUP_ASSISTANT_202612.v7_Mac_${ARCH_TAG}.dmg"
 rm -f "$DMG_OUT"
 for attempt in 1 2 3; do
     echo "正在壓製安裝映像檔（第 $attempt 次嘗試）..."

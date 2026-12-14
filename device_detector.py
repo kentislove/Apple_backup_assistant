@@ -12,7 +12,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
+import inspect
 import os
 import platform
 import shutil
@@ -22,7 +24,40 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
+
+
+def _run_coro_blocking(coro):
+    """在新 event loop 裡同步跑完一個 coroutine，相容 Py 3.12+ 與 GUI 執行緒。"""
+    new_loop = asyncio.new_event_loop()
+    try:
+        asyncio.set_event_loop(new_loop)
+        return new_loop.run_until_complete(coro)
+    finally:
+        try:
+            asyncio.set_event_loop(None)
+        except Exception:
+            pass
+        new_loop.close()
+
+
+def _run_maybe_async(fn: Callable, *args, **kwargs):
+    """
+    pymobiledevice3 自 4.x 起把 list_devices、create_using_usbmux 等介面改為 async，
+    舊版本仍是同步回傳。此處一次吃兩種情況，避免套件升級後整個偵測迴圈噴
+    `'coroutine' object is not iterable` 把 app 卡死。
+    """
+    result = fn(*args, **kwargs)
+    if inspect.iscoroutine(result):
+        return _run_coro_blocking(result)
+    if inspect.isasyncgen(result):
+        async def _collect():
+            items = []
+            async for item in result:
+                items.append(item)
+            return items
+        return _run_coro_blocking(_collect())
+    return result
 
 
 PHOTO_EXTS = {
@@ -150,7 +185,7 @@ def detect_apple_afc_devices() -> Tuple[List[DetectedDevice], Optional[str]]:
         return [], f"載入蘋果直連模組失敗：{exc}"
 
     try:
-        usb_list = list_devices()
+        usb_list = _run_maybe_async(list_devices)
     except Exception:
         # 視窗電腦若未安裝蘋果官方連線程式，此處會連不到服務，屬於正常情況，交由備援引擎處理
         return [], "本機未啟動蘋果連線服務"
@@ -164,7 +199,7 @@ def detect_apple_afc_devices() -> Tuple[List[DetectedDevice], Optional[str]]:
             continue
 
         try:
-            lockdown = create_using_usbmux(serial=serial, autopair=True)
+            lockdown = _run_maybe_async(create_using_usbmux, serial=serial, autopair=True)
             dev_name = (
                 getattr(lockdown, "display_name", None)
                 or getattr(lockdown, "all_values", {}).get("DeviceName")
@@ -215,7 +250,7 @@ class AppleAfcSession(BaseDeviceSession):
         from pymobiledevice3.services.afc import AfcService
 
         serial = self.device.extra.get("serial")
-        self._lockdown = create_using_usbmux(serial=serial, autopair=True)
+        self._lockdown = _run_maybe_async(create_using_usbmux, serial=serial, autopair=True)
         self._afc = AfcService(lockdown=self._lockdown)
 
     def close(self) -> None:

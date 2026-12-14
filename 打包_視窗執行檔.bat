@@ -6,7 +6,7 @@ set "PYTHONIOENCODING=utf-8"
 cd /d "%~dp0"
 
 echo ================================================================
-echo   封裝 APPLE BACKUP ASSISTANT (202612.v6) 視窗獨立執行檔
+echo   封裝 APPLE BACKUP ASSISTANT (202612.v7) 視窗獨立執行檔
 echo ================================================================
 echo.
 
