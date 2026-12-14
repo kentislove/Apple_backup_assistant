@@ -60,6 +60,39 @@ def _run_maybe_async(fn: Callable, *args, **kwargs):
     return result
 
 
+class _AsyncSafeProxy:
+    """
+    把一個物件包起來，所有屬性讀取與方法呼叫都會：
+    - 如果回傳 coroutine，自動 run_until_complete 成同步值；
+    - 如果回傳 async generator，自動收齊成清單；
+    - 否則原樣回傳。
+    用來吸收 pymobiledevice3 4.x 把 AfcService 的 exists/listdir/stat/fopen/fread/
+    fclose/get_file_contents 等方法改成 async 以後，原本同步寫法整段備份炸
+    `'coroutine' object is not iterable` 的毛病，不必動備份流程本身的 code。
+    """
+
+    __slots__ = ("_inner",)
+
+    def __init__(self, inner):
+        object.__setattr__(self, "_inner", inner)
+
+    def __getattr__(self, name: str):
+        attr = getattr(self._inner, name)
+        if callable(attr):
+            def _wrapped(*args, **kwargs):
+                return _run_maybe_async(attr, *args, **kwargs)
+            return _wrapped
+        if inspect.iscoroutine(attr):
+            return _run_coro_blocking(attr)
+        return attr
+
+    def __setattr__(self, name: str, value):
+        setattr(self._inner, name, value)
+
+    def __repr__(self) -> str:
+        return f"_AsyncSafeProxy({self._inner!r})"
+
+
 PHOTO_EXTS = {
     ".jpg",
     ".jpeg",
@@ -250,8 +283,11 @@ class AppleAfcSession(BaseDeviceSession):
         from pymobiledevice3.services.afc import AfcService
 
         serial = self.device.extra.get("serial")
-        self._lockdown = _run_maybe_async(create_using_usbmux, serial=serial, autopair=True)
-        self._afc = AfcService(lockdown=self._lockdown)
+        raw_lockdown = _run_maybe_async(create_using_usbmux, serial=serial, autopair=True)
+        # pymobiledevice3 4.x 把 AfcService 與 lockdown 的許多方法改為 async，
+        # 包一層 proxy 讓底下的同步備份流程完全不用改。
+        self._lockdown = _AsyncSafeProxy(raw_lockdown)
+        self._afc = _AsyncSafeProxy(AfcService(lockdown=raw_lockdown))
 
     def close(self) -> None:
         for obj in (self._afc, self._lockdown):

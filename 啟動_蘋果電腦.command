@@ -8,7 +8,7 @@ export PYTHONIOENCODING="utf-8"
 cd "$(dirname "$0")"
 
 echo "=============================================================="
-echo "  APPLE BACKUP ASSISTANT (202612.v7) 蘋果電腦啟動器"
+echo "  APPLE BACKUP ASSISTANT (202612.v8) 蘋果電腦啟動器"
 echo "=============================================================="
 echo ""
 
