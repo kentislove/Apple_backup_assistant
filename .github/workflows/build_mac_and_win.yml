@@ -4,6 +4,10 @@ on:
   workflow_dispatch:
   push:
     branches: [ main, master ]
+    tags: [ 'v*' ]
+
+permissions:
+  contents: write
 
 jobs:
   build-macos-apple-silicon:
@@ -64,3 +68,22 @@ jobs:
         with:
           name: APPLE_BACKUP_ASSISTANT_202612.v7_Windows_EXE
           path: dist/APPLE_BACKUP_ASSISTANT_202612.v7_Windows.zip
+
+  publish-release:
+    needs: [build-macos-apple-silicon, build-macos-intel, build-windows-exe]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release_assets
+      - name: Attach artifacts to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release_assets/**/*.dmg
+            release_assets/**/*.zip
+          generate_release_notes: true
+          fail_on_unmatched_files: true
