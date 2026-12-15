@@ -63,27 +63,44 @@ def _run_maybe_async(fn: Callable, *args, **kwargs):
 class _AsyncSafeProxy:
     """
     把一個物件包起來，所有屬性讀取與方法呼叫都會：
-    - 如果回傳 coroutine，自動 run_until_complete 成同步值；
-    - 如果回傳 async generator，自動收齊成清單；
+    - 如果回傳 coroutine，自動在「指定的 event loop」上 run_until_complete 成同步值；
+    - 如果回傳 async generator，自動在同一個 loop 上收齊成清單；
     - 否則原樣回傳。
-    用來吸收 pymobiledevice3 4.x 把 AfcService 的 exists/listdir/stat/fopen/fread/
-    fclose/get_file_contents 等方法改成 async 以後，原本同步寫法整段備份炸
-    `'coroutine' object is not iterable` 的毛病，不必動備份流程本身的 code。
+
+    每個 session 一定要全程共用同一個 loop。pymobiledevice3 4.x 的 lockdown 建立
+    之後，內部的 socket/stream Future 已經綁到建立當下的 event loop；若之後 AFC
+    呼叫換到別的 loop，就會噴 `got Future <Future pending> attached to a
+    different loop`。所以 proxy 建構時必須傳入 session 固定的 loop。
     """
 
-    __slots__ = ("_inner",)
+    __slots__ = ("_inner", "_loop")
 
-    def __init__(self, inner):
+    def __init__(self, inner, loop: asyncio.AbstractEventLoop):
         object.__setattr__(self, "_inner", inner)
+        object.__setattr__(self, "_loop", loop)
+
+    def _run(self, coro):
+        return self._loop.run_until_complete(coro)
 
     def __getattr__(self, name: str):
         attr = getattr(self._inner, name)
         if callable(attr):
+            loop = self._loop
             def _wrapped(*args, **kwargs):
-                return _run_maybe_async(attr, *args, **kwargs)
+                result = attr(*args, **kwargs)
+                if inspect.iscoroutine(result):
+                    return loop.run_until_complete(result)
+                if inspect.isasyncgen(result):
+                    async def _collect():
+                        items = []
+                        async for item in result:
+                            items.append(item)
+                        return items
+                    return loop.run_until_complete(_collect())
+                return result
             return _wrapped
         if inspect.iscoroutine(attr):
-            return _run_coro_blocking(attr)
+            return self._loop.run_until_complete(attr)
         return attr
 
     def __setattr__(self, name: str, value):
@@ -277,17 +294,32 @@ class AppleAfcSession(BaseDeviceSession):
         super().__init__(device)
         self._lockdown = None
         self._afc = None
+        self._loop: Optional[asyncio.AbstractEventLoop] = None
 
     def open(self) -> None:
         from pymobiledevice3.lockdown import create_using_usbmux
         from pymobiledevice3.services.afc import AfcService
 
         serial = self.device.extra.get("serial")
-        raw_lockdown = _run_maybe_async(create_using_usbmux, serial=serial, autopair=True)
-        # pymobiledevice3 4.x 把 AfcService 與 lockdown 的許多方法改為 async，
-        # 包一層 proxy 讓底下的同步備份流程完全不用改。
-        self._lockdown = _AsyncSafeProxy(raw_lockdown)
-        self._afc = _AsyncSafeProxy(AfcService(lockdown=raw_lockdown))
+
+        # 關鍵：一個 session 從頭到尾只用同一個 event loop。lockdown 的
+        # socket Future 一旦綁上這個 loop，之後 AFC 的 exists/listdir/stat/
+        # fopen/fread/fclose/get_file_contents 全部都要用同一個 loop 呼叫，
+        # 否則會噴 `got Future <Future pending> attached to a different loop`。
+        self._loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(self._loop)
+
+        def _call(fn, *args, **kwargs):
+            r = fn(*args, **kwargs)
+            if inspect.iscoroutine(r):
+                return self._loop.run_until_complete(r)
+            return r
+
+        raw_lockdown = _call(create_using_usbmux, serial=serial, autopair=True)
+        raw_afc = _call(AfcService, lockdown=raw_lockdown)
+
+        self._lockdown = _AsyncSafeProxy(raw_lockdown, self._loop)
+        self._afc = _AsyncSafeProxy(raw_afc, self._loop)
 
     def close(self) -> None:
         for obj in (self._afc, self._lockdown):
@@ -300,6 +332,17 @@ class AppleAfcSession(BaseDeviceSession):
                     pass
         self._afc = None
         self._lockdown = None
+        if self._loop is not None:
+            try:
+                if not self._loop.is_closed():
+                    self._loop.close()
+            except Exception:
+                pass
+            try:
+                asyncio.set_event_loop(None)
+            except Exception:
+                pass
+            self._loop = None
 
     def _parse_stat_time(self, st) -> Optional[float]:
         if st is None:
