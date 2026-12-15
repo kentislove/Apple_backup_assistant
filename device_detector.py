@@ -301,8 +301,18 @@ class AppleAfcSession(BaseDeviceSession):
         self._afc = None
         self._lockdown = None
 
-    def _parse_stat_time(self, st: Dict[str, Any]) -> Optional[float]:
-        raw = st.get("st_mtime")
+    def _parse_stat_time(self, st) -> Optional[float]:
+        if st is None:
+            return None
+        if isinstance(st, dict):
+            raw = st.get("st_mtime")
+        else:
+            raw = getattr(st, "st_mtime", None)
+            if raw is None:
+                try:
+                    raw = st["st_mtime"]
+                except Exception:
+                    raw = None
         if raw is None:
             return None
         if isinstance(raw, datetime):
@@ -318,6 +328,21 @@ class AppleAfcSession(BaseDeviceSession):
         except Exception:
             return None
 
+    def _stat_get(self, st, key: str, default=None):
+        """stat 結果新舊版 pymobiledevice3 兩種格式都能讀。
+        舊版回 dict、新版可能回 object 或不同 key，一次吃光。"""
+        if st is None:
+            return default
+        if isinstance(st, dict):
+            return st.get(key, default)
+        v = getattr(st, key, None)
+        if v is not None:
+            return v
+        try:
+            return st[key]
+        except Exception:
+            return default
+
     def list_media(
         self,
         cancel_event: Optional[threading.Event] = None,
@@ -326,22 +351,40 @@ class AppleAfcSession(BaseDeviceSession):
         assert self._afc is not None, "尚未開啟蘋果直連工作階段"
         items: List[RemoteMediaItem] = []
 
+        def _log(msg: str) -> None:
+            if progress_cb:
+                try:
+                    progress_cb(msg)
+                except Exception:
+                    pass
+
         root_dir = "/DCIM"
         try:
             exists = self._afc.exists(root_dir)
-        except Exception:
+            _log(f"[除錯] exists(/DCIM) = {exists!r}")
+        except Exception as e:
+            _log(f"[除錯] exists(/DCIM) 失敗：{type(e).__name__}: {e}")
             exists = True
         if not exists:
+            _log("[除錯] /DCIM 不存在，備份中止。")
             return items
 
         stack = [root_dir]
+        visited_dirs = 0
+        total_entries = 0
         while stack:
             if cancel_event and cancel_event.is_set():
                 break
             current = stack.pop()
+            visited_dirs += 1
             try:
                 entries = self._afc.listdir(current)
-            except Exception:
+                if visited_dirs <= 3:
+                    sample = list(entries)[:5] if entries is not None else None
+                    _log(f"[除錯] listdir({current}) 回傳型別={type(entries).__name__}，前 5 筆={sample}")
+                    entries = list(entries) if entries is not None else []
+            except Exception as e:
+                _log(f"[除錯] listdir({current}) 失敗：{type(e).__name__}: {e}")
                 continue
 
             for entry in entries:
@@ -349,14 +392,18 @@ class AppleAfcSession(BaseDeviceSession):
                     break
                 if entry in (".", ".."):
                     continue
+                total_entries += 1
                 full_remote = f"{current.rstrip('/')}/{entry}"
                 try:
                     st = self._afc.stat(full_remote)
-                except Exception:
+                    if total_entries <= 3:
+                        _log(f"[除錯] stat({full_remote}) 型別={type(st).__name__}，內容={st!r}")
+                except Exception as e:
+                    _log(f"[除錯] stat({full_remote}) 失敗：{type(e).__name__}: {e}")
                     continue
 
-                ifmt = str(st.get("st_ifmt", ""))
-                if ifmt == "S_IFDIR":
+                ifmt = str(self._stat_get(st, "st_ifmt", ""))
+                if ifmt == "S_IFDIR" or ifmt.endswith("DIR"):
                     stack.append(full_remote)
                     continue
 
@@ -364,7 +411,7 @@ class AppleAfcSession(BaseDeviceSession):
                 if not media_type:
                     continue
 
-                size_bytes = int(st.get("st_size", 0) or 0)
+                size_bytes = int(self._stat_get(st, "st_size", 0) or 0)
                 mtime = self._parse_stat_time(st)
                 rel_path = full_remote.lstrip("/")
                 items.append(
@@ -380,6 +427,7 @@ class AppleAfcSession(BaseDeviceSession):
                 if progress_cb and len(items) % 25 == 0:
                     progress_cb(f"已掃描 {len(items)} 個照片與影片檔案…")
 
+        _log(f"[除錯] 掃描結束：訪問資料夾 {visited_dirs} 個、檢視項目 {total_entries} 個、符合媒體 {len(items)} 個。")
         items.sort(key=lambda x: x.rel_path)
         return items
 

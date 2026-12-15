@@ -43,7 +43,7 @@ from media_organizer import BackupOrganizer, GoogleDriveDirectOrganizer
 
 
 APP_TITLE = "APPLE BACKUP ASSISTANT"
-APP_VERSION = "202612.v6"
+APP_VERSION = "202612.v8"
 
 
 def get_ui_asset_path(filename: str) -> Path:
@@ -65,7 +65,7 @@ def _apply_windows_app_id() -> None:
     if sys.platform != "win32":
         return
     try:
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("AppleBackupAssistant.202612.v6")  # type: ignore[attr-defined]
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("AppleBackupAssistant.202612.v8")  # type: ignore[attr-defined]
     except Exception:
         pass
 
